@@ -1,0 +1,124 @@
+---
+title: "HW6: Hodge Podge"
+author: "Nagasri Ramya Konduru"
+format: html
+---
+
+### Task 1: Conceptual Questions
+
+1.  **Purpose of `lapply()`**\
+    It applies a function to each element of a list and returns a list.
+    **Equivalent purrr function:** `map()`.
+
+2.  **Using `lapply()` with method = "kendall"**\
+
+result <- lapply(my_list, cor, method = "kendall")
+
+
+3.  Advantages of purrr over apply-family
+
+Provides consistent output types (map_dbl, map_df, etc.)
+
+Better error handling and readability with anonymous functions.
+
+4.  Side-effect function A function used for actions (like plotting or printing) rather than returning values — e.g., walk().
+
+5.  Naming variable sd Because R uses lexical scoping — the local variable sd doesn’t override the global sd() function.
+
+------------------------------------------------------------------------
+
+### **Task 2 – Writing Functions**
+
+You’ll write three R functions inside code blocks:
+
+```{r}
+### Task 2
+
+getRMSE <- function(actual, predicted, ...) {
+  sqrt(mean((actual - predicted)^2, ...))
+}
+
+# Test it
+set.seed(10)
+n <- 100
+x <- runif(n)
+resp <- 3 + 10 * x + rnorm(n)
+pred <- predict(lm(resp ~ x), data.frame(x))
+
+getRMSE(resp, pred)
+
+# Add missing values
+resp[c(5, 10)] <- NA_real_
+getRMSE(resp, pred, na.rm = TRUE)
+
+
+getMAE <- function(actual, predicted, ...) {
+  mean(abs(actual - predicted), ...)
+}
+
+# Test it
+getMAE(resp, pred, na.rm = TRUE)
+
+
+getMetrics <- function(actual, predicted, metrics = c("RMSE", "MAE"), ...) {
+  if (!(is.vector(actual) && is.atomic(actual) && is.numeric(actual) &&
+        is.vector(predicted) && is.atomic(predicted) && is.numeric(predicted))) {
+    stop("Both inputs must be numeric vectors!")
+  }
+
+  results <- list()
+  if ("RMSE" %in% metrics) results$RMSE <- getRMSE(actual, predicted, ...)
+  if ("MAE" %in% metrics)  results$MAE  <- getMAE(actual, predicted, ...)
+
+  return(results)
+}
+
+# Test
+getMetrics(resp, pred)
+getMetrics(resp, pred, metrics = "RMSE")
+getMetrics(resp, pred, metrics = c("RMSE", "MAE"))
+
+```
+
+## Task 3 – purrr Practice
+
+```{r}
+
+library(purrr)
+
+# Load purrr
+library(purrr)
+
+# Ensure iris dataset is available
+data(iris)
+
+# Create models
+lm_fit1 <- lm(Sepal.Length ~ Sepal.Width + Species, data = iris)
+lm_fit2 <- lm(Sepal.Length ~ Sepal.Width, data = iris)
+lm_fit3 <- lm(Sepal.Length ~ Petal.Width + Sepal.Width + Species, data = iris)
+lm_fit4 <- lm(Sepal.Length ~ Petal.Width + Petal.Length + Sepal.Width + Species, data = iris)
+
+# Combine into a list
+fits <- list(lm_fit1, lm_fit2, lm_fit3, lm_fit4)
+
+# Test outputs
+map(fits, coef)
+
+
+# Pull out coefficients
+
+map(fits, coef)
+
+# Confidence intervals
+
+map(fits, confint)
+
+# Plot histograms
+
+par(mfrow = c(2,2)) ; resids <- map(fits, resid) ;walk(resids, hist)
+
+# Set names and replot with iwalk
+
+resids_named <- set_names(resids, c("fit1", "fit2", "fit3", "fit4")); iwalk(resids_named, ~hist(.x, main = .y))
+
+```
